@@ -7,8 +7,22 @@ This is a **local FastAPI/SQLite prototype** implementing selected requirements 
 | Method | Route | Behaviour |
 | --- | --- | --- |
 | `POST` | `/api/requisitions` | Validates and creates a requisition and starts the approval workflow |
+| `GET` | `/api/requisitions` | Lists requests; employees see only their own |
 | `GET` | `/api/requisitions/{req_id}` | Retrieves a requisition and its approval history |
 | `PATCH` | `/api/requisitions/{req_id}/decision` | Records an authorised-role stage approval or rejection |
+| `GET` | `/api/approvals/pending` | Pending approval queue with age and a 48-hour overdue flag; filter by role or overdue |
+| `GET` | `/api/invoice-exceptions` | Lists invoices that do not match their order and receipt |
+| `GET` | `/api/invoice-exceptions/{invoice_id}` | One exception with its change history |
+| `PATCH` | `/api/invoice-exceptions/{invoice_id}` | Assigns, annotates, resolves or reopens an exception |
+
+Every `GET` takes an `actor_user_id`, which decides what that role may see. To get the same queue figures as the SQL and Power BI snapshot (65 pending, 59 overdue), add `as_of=2026-11-09T12:00:00Z`.
+
+| Demo user | Role |
+| --- | --- |
+| 1 to 7 | Employee (4 is in Finance and can be assigned exceptions) |
+| 10 | Department Manager |
+| 11 | Finance Controller |
+| 12 | Head of Procurement |
 
 Approval policy in this case study:
 
@@ -20,27 +34,30 @@ Stage ordering, finalised-request protection, requester/vendor existence checks,
 
 ## Run locally
 
-After rebuilding the analysis database as described in the [repository README](../../README.md), run from the **repository root**:
+From the **repository root**:
 
 ```powershell
 python -m pip install -r requirements.txt
-Copy-Item 07_SQL_Business_Analysis/07_meridian_analysis.db 09_System_Design/api/meridian_api.db
 Set-Location 09_System_Design/api
+python setup_demo.py
 python -m uvicorn main:app --reload
 ```
+
+`setup_demo.py` builds the database in one step. Run it again to reset the demo data.
 
 Open `http://127.0.0.1:8000/docs` for Swagger UI. See `example_request.json` for an example request payload; its `needed_by` date must be a future date when the request is submitted.
 
 The dedicated `meridian_api.db` is a copy: API requests do **not** modify the fixed SQL/Power BI reporting baseline.
 
-## Test scripts
+## Tests
 
-- `test_approval_boundaries.py` checks routing at selected monetary thresholds.
-- `test_invalid_requisitions.py` checks invalid requester/vendor IDs and verifies that no record was created.
-- `check_approver.py` inspects the demo approver-role records.
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest 09_System_Design/api/tests
+```
 
-The two HTTP test scripts expect a running local API and contain example request dates, which must remain in the future when tests are executed.
+Run from the repository root; no running server is needed. Each test uses its own copy of the demo database. The tests cover FR-01 to FR-07 and FR-09 to FR-11, and check that the published SQL and Power BI figures can still be reproduced. GitHub Actions runs them on every push.
 
 ## Limitations
 
-The submitted approver ID is compared with the user's stored role, but **there is no authentication of the caller**. This prototype is not suitable for exposure to the public internet. Production access control, comprehensive audit security, notifications, ERP integration, deployment, and end-user sign-off are outside the implemented scope.
+The submitted user ID is compared with the user's stored role, but **there is no authentication of the caller**. This prototype is not suitable for exposure to the public internet. Production access control, comprehensive audit security, notifications, ERP integration, deployment, and end-user sign-off are outside the implemented scope.
