@@ -2,6 +2,8 @@
 
 **[Open the live demo](https://abhinav322.github.io/enterprise-procurement-business-analysis/)**: watch 409 purchase requests move through approval, then sit at each desk and run the process yourself. Nothing to install.
 
+First time here? **[Take the 1-minute guided tour](https://abhinav322.github.io/enterprise-procurement-business-analysis/#tour)**.
+
 [![Slips piling up on seven desks in the live demo](docs/preview.png)](https://abhinav322.github.io/enterprise-procurement-business-analysis/)
 
 A business analysis project from first problem to working software: requirements, process models, SQL, Power BI, a tested API and full traceability. The company, Meridian Global Services, is fictional and all data is synthetic.
