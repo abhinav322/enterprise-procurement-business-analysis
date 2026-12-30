@@ -1,164 +1,97 @@
 # Enterprise Procurement Process Transformation
 
-**End-to-end Business Analyst and Technical Business Analyst case study**  
-**Organisation:** Meridian Global Services *(fictional)*  
-**Scope:** Procure-to-pay analysis, requirements engineering, process modelling, SQL, Power BI, API design, Agile delivery and acceptance testing
+**[Open the live demo](https://abhinav322.github.io/enterprise-procurement-business-analysis/)**: watch 409 purchase requests move through approval, then sit at each desk and run the process yourself. Nothing to install.
 
-> **Portfolio case study — synthetic data.** Meridian Global Services, the stakeholders and all transactions are fictional. The findings illustrate analysis of a simulated business process; no real client interviews, enterprise deployment, formally signed-off UAT or achieved business savings are claimed.
+[![Slips piling up on seven desks in the live demo](docs/preview.png)](https://abhinav322.github.io/enterprise-procurement-business-analysis/)
 
-## Executive summary
+A business analysis project from first problem to working software: requirements, process models, SQL, Power BI, a tested API and full traceability. The company, Meridian Global Services, is fictional and all data is synthetic.
 
-This project examines a simulated enterprise procurement process where purchase requisitions, approvals, vendor delivery tracking and invoice reconciliation require better visibility and control. The case study follows a Technical Business Analyst workflow: define the business problem, capture requirements, model current and future processes, design a database, analyse transaction data, build a management dashboard and validate selected workflows through a working REST API.
+## The question and the answer
 
-**Proposed solution:** A centralised procurement requisition and sequential approval workflow, supported by operational KPIs and exception reporting. The current implementation is a **local FastAPI/SQLite prototype**, not a production ERP system.
+**Where do purchase requests get stuck?** At the reporting date, 9 November 2026:
 
-## Business problem and objectives
-
-The fictional organisation's starting challenges are treated as **case-study assumptions** rather than verified operational facts:
-
-- Fragmented requisition submissions and approval tracking.
-- Limited visibility into approval ageing and purchase order commitments.
-- Inconsistent insight into supplier delivery reliability.
-- Manual effort identifying invoice discrepancies.
-
-The proposed business outcomes are clearer accountability, faster issue identification, more consistent approval policy enforcement and better management reporting. Improvements are **recommendations and targets**, not measured post-implementation outcomes.
-
-## Technology and BA practices
-
-| Area | Tools / methods |
-| --- | --- |
-| Business analysis | Project charter, stakeholder analysis, BRD, FRD, AS-IS/TO-BE process modelling |
-| Data and modelling | SQLite, relational database design, SQL, Python, ERD |
-| Reporting | Power BI Desktop, DAX, seven related CSV source tables |
-| API prototype | Python, FastAPI, Pydantic, REST, SQLite |
-| Agile and testing | Jira Scrum, epics, user stories, acceptance criteria, functional/API tests, UAT pack, RTM |
-| Documentation | Word, Excel, diagrams.net / Draw.io, Markdown |
-
-## Key findings from the synthetic dataset
-
-**Reporting snapshot:** 9 November 2026 at 12:00 UTC. Numbers below come from the original analytics dataset, **not** from subsequent API test submissions.
-
-| Measure | Baseline observation |
+| Finding | Result |
 | --- | ---: |
-| Purchase requisitions | 409 |
-| Issued purchase orders | 305 |
-| Committed purchase order value | ₹4,59,75,600 |
-| Average completed approval-stage time | 61.2 hours |
-| Pending approval stages | 65 |
-| Pending stages older than illustrative 48-hour threshold | 59 of 65 |
-| Delivered purchase orders | 300 |
-| On-time deliveries | 245 (81.7%) |
-| Invoices with discrepancies | 44 of 300 reviewed (14.7%) |
+| Approvals waiting | 65, of which 59 for more than 48 hours |
+| Waiting with the Department Manager | 50 of 65 |
+| Average time for one approval | 61.2 hours |
+| Orders delivered on time | 245 of 300 (81.7%) |
+| Invoices that do not match the order or receipt | 44 of 300 (14.7%) |
+| Value of orders issued | ₹4,59,75,600 across 305 orders |
 
-**Interpretation:** The simulated data highlights approval ageing, late deliveries and invoice mismatches as areas worth investigating. It does **not** establish root causes or demonstrate that the prototype has reduced delays or costs. The “committed value” KPI measures **issued purchase order value**, not actual cash payments.
+**What I recommend:** a queue that shows how long each approval has waited, a vendor delivery scorecard, and a clear way to assign and close invoice mismatches. The queue and the mismatch workflow are built here. Targets and how to measure them are in the [business impact report](12_Business_Impact/12_Business_Impact_and_Recommendations.docx).
 
-For methodology and interpretations, see [SQL Results](07_SQL_Business_Analysis/07_SQL_Results.md), [Insights and Actions](07_SQL_Business_Analysis/07_Insights_and_Actions.md), and the [Business Impact Report](12_Business_Impact/12_Business_Impact_and_Recommendations.docx).
+## What I did
 
-## Solution overview
+1. **Defined the problem** with a [project charter](01_Business_Discovery/01_Project_Charter.docx), [stakeholder analysis](02_Stakeholder_Analysis/02_Stakeholder_Analysis_and_Elicitation_Plan.docx) and [business requirements](03_Business_Requirements/03_Business_Requirements_Document.docx).
+2. **Specified the solution** in [12 functional requirements](04_Functional_Requirements/04_Functional_Requirements_Document.docx), with [AS-IS](05_Process_Modelling/05_AS_IS_Process.png) and [TO-BE](05_Process_Modelling/05_TO_BE_Process.png) process maps and a [data model](06_Database_Design/06_Procurement_ERD.png).
+3. **Analysed the data** with [eight SQL questions](07_SQL_Business_Analysis/07_SQL_Results.md) and a [Power BI dashboard](08_PowerBI_Dashboard/Meridian_Dashboard_Overview.png).
+4. **Built and tested a prototype**: a [FastAPI service](09_System_Design/api/README.md) with 45 automated tests, and the live demo.
+5. **Linked it all together** in a [traceability matrix](11_Requirements_Traceability/11_Requirements_Traceability_Matrix.xlsx) and a [test pack](10_UAT_and_Testing/10_UAT_Test_Cases_and_Execution_Log.docx).
 
-### Process and system design
+One requirement followed from start to finish:
 
-**Current and proposed procurement workflows**
+| Business need | Requirement | Built as | Checked by |
+| --- | --- | --- | --- |
+| BR-04: managers can see ageing approvals | FR-07: flag a stage after 48 hours | `GET /api/approvals/pending` | 48 hours is not late, 49 hours is (UAT-11) |
 
-[AS-IS process](05_Process_Modelling/05_AS_IS_Process.png) · [TO-BE process](05_Process_Modelling/05_TO_BE_Process.png) · [Editable diagrams](05_Process_Modelling/05_Procurement_Process_Models.drawio)
+## Process
 
-**System architecture (conceptual)**
+![TO-BE procurement process in five lanes](05_Process_Modelling/05_TO_BE_Process.png)
 
-![Proposed procurement system architecture](09_System_Design/09_System_Architecture.png)
+Editable versions of both process maps are in [draw.io format](05_Process_Modelling/05_Procurement_Process_Models.drawio).
 
-The conceptual design includes business users, a web application, backend API, approval workflow logic and a procurement database. **The frontend and enterprise integrations are proposed architecture components**, not claims of fully implemented production functionality.
+**Approval rules:** up to ₹50,000 needs the Department Manager. Up to ₹2,50,000 also needs the Finance Controller. Above that also needs the Head of Procurement.
 
-### Implemented API prototype
+## System
 
-| Method | Endpoint | Verified behaviour |
-| --- | --- | --- |
-| `POST` | `/api/requisitions` | Validates and creates a requisition; begins approval routing |
-| `GET` | `/api/requisitions/{req_id}` | Returns requisition details and approval history |
-| `PATCH` | `/api/requisitions/{req_id}/decision` | Records a stage approval or rejection and advances or finalises the workflow |
+![What is built and what production would still need](09_System_Design/09_System_Architecture.png)
 
-**Case-study approval policy:**
+## Dashboard
 
-- **Up to ₹50,000:** Department Manager.
-- **₹50,001–₹2,50,000:** Department Manager, then Finance Controller.
-- **Above ₹2,50,000:** Department Manager, Finance Controller, then Head of Procurement.
+![Power BI dashboard with six KPIs, four charts and three filters](08_PowerBI_Dashboard/Meridian_Dashboard_Overview.png)
 
-The API test evidence includes successful two- and three-stage approvals, rejection handling, duplicate/finalised-decision prevention (`409`), role-check failures (`403`), invalid input handling (`422`) and nonexistent requester/vendor checks (`404`, with no records created).
+Open the [Power BI file](08_PowerBI_Dashboard/Meridian_Procurement_Analytics.pbix) in Power BI Desktop. If it cannot refresh, point its data sources to your copy of [`powerbi_import`](07_SQL_Business_Analysis/powerbi_import/).
 
-> **Security limitation:** This is a local demonstration API. An `actor_user_id` submitted in the request is checked against a database role, but the caller is **not authenticated**. Production authorisation, audit security, secret management and ERP integration remain out of scope.
+## Run it yourself
 
-### Power BI dashboard
-
-![Meridian Procurement Performance Dashboard](08_PowerBI_Dashboard/Meridian_Dashboard_Overview.png)
-
-The editable report is available at [Meridian Procurement Analytics (.pbix)](08_PowerBI_Dashboard/Meridian_Procurement_Analytics.pbix). It includes six KPI cards, department spending, vendor delivery performance, approval-stage turnaround, department invoice discrepancy rates, and department/vendor/requisition-date slicers.
-
-The on-time delivery calculation was reconciled against transaction counts: **245 ÷ 300 = 81.7%**. The report uses the CSV files under [`07_SQL_Business_Analysis/powerbi_import/`](07_SQL_Business_Analysis/powerbi_import/). If Power BI cannot refresh on another machine, update the data-source paths to the local cloned folder.
-
-## Repository navigation
-
-| Folder | Deliverables |
-| --- | --- |
-| [`01_Business_Discovery`](01_Business_Discovery/) | [Project charter](01_Business_Discovery/01_Project_Charter.docx) |
-| [`02_Stakeholder_Analysis`](02_Stakeholder_Analysis/) | Stakeholder register and elicitation plan |
-| [`03_Business_Requirements`](03_Business_Requirements/) | [BRD](03_Business_Requirements/03_Business_Requirements_Document.docx) |
-| [`04_Functional_Requirements`](04_Functional_Requirements/) | [FRD](04_Functional_Requirements/04_Functional_Requirements_Document.docx) |
-| [`05_Process_Modelling`](05_Process_Modelling/) | AS-IS/TO-BE diagrams, editable Draw.io source |
-| [`06_Database_Design`](06_Database_Design/) | [ERD](06_Database_Design/06_Procurement_ERD.png), schema, sample data, build script |
-| [`07_SQL_Business_Analysis`](07_SQL_Business_Analysis/) | SQL investigations, repeatable data generator, results, seven CSVs |
-| [`08_PowerBI_Dashboard`](08_PowerBI_Dashboard/) | Editable Power BI report (`.pbix`) |
-| [`09_System_Design`](09_System_Design/) | Architecture, [API documentation](09_System_Design/09_API_Specification_and_Validation_Report.docx), source code and test scripts |
-| [`10_UAT_and_Testing`](10_UAT_and_Testing/) | [UAT test pack](10_UAT_and_Testing/10_UAT_Test_Cases_and_Execution_Log.docx) |
-| [`11_Requirements_Traceability`](11_Requirements_Traceability/) | [Requirements Traceability Matrix](11_Requirements_Traceability/11_Requirements_Traceability_Matrix.xlsx) |
-| [`12_Business_Impact`](12_Business_Impact/) | Recommendations, proposed targets and measurement plan |
-
-## Reproduce the analysis locally
-
-**Requirements:** Python 3.10+; Power BI Desktop is needed only to open the `.pbix` report. SQLite support is included in Python.
-
-From a PowerShell terminal opened at the repository root:
+You need Python 3.10 or newer. From the repository root:
 
 ```powershell
-# 1. Rebuild the small seed database (ignored by Git)
-python 06_Database_Design/06_build_and_check.py
+python -m pip install -r requirements-dev.txt
 
-# 2. Provide the seed where the analytics builder expects it
-Copy-Item 06_Database_Design/06_meridian_demo.db 07_SQL_Business_Analysis/reference/06_meridian_demo.db
+# Run the tests
+python -m pytest 09_System_Design/api/tests
 
-# 3. Rebuild the analysis database and refresh SQL/CSV outputs
-python 07_SQL_Business_Analysis/07_build_analysis_db.py
-python 07_SQL_Business_Analysis/07_run_analysis.py
-python 07_SQL_Business_Analysis/07_validate_dataset.py
-```
-
-**Note:** `.db` files are intentionally excluded via `.gitignore`, so these commands generate the databases locally. The seven CSV exports are included in the repository for inspection and Power BI use.
-
-### Run the prototype REST API
-
-```powershell
-python -m pip install fastapi uvicorn
-Copy-Item 07_SQL_Business_Analysis/07_meridian_analysis.db 09_System_Design/api/meridian_api.db
+# Start the API, then open http://127.0.0.1:8000/docs
 Set-Location 09_System_Design/api
+python setup_demo.py
 python -m uvicorn main:app --reload
 ```
 
-Then visit **http://127.0.0.1:8000/docs** for the local interactive Swagger documentation. An example payload is provided at [`09_System_Design/api/example_request.json`](09_System_Design/api/example_request.json); set `needed_by` to a future date before submitting it.
+To run the live demo on your own machine, open [`docs/index.html`](docs/index.html) in a browser.
 
-**Important:** Run the API against the copied `meridian_api.db` rather than the original reporting database. API test records should not change the fixed SQL and Power BI baseline.
+<details>
+<summary>Rebuild the SQL results and CSV files</summary>
 
-## Traceability and testing
+```powershell
+python 09_System_Design/api/setup_demo.py
+python 07_SQL_Business_Analysis/07_run_analysis.py
+python 07_SQL_Business_Analysis/07_validate_dataset.py
+python docs/build_data.py
+```
 
-The project links the business requirements and functional requirements to Jira stories, implementation and test cases. For example:
+The data generator uses a fixed seed, so the numbers always come out the same. The API works on its own copy of the database and never changes the reporting figures.
 
-**BR-03 (approval management)** → **FR-04 (approval routing)** → **Jira SCRUM-6** → **FastAPI routing logic** → **boundary and three-stage workflow tests**.
+</details>
 
-See the [Requirements Traceability Matrix](11_Requirements_Traceability/11_Requirements_Traceability_Matrix.xlsx) and [UAT Test Pack](10_UAT_and_Testing/10_UAT_Test_Cases_and_Execution_Log.docx). Jira was used to organise and document case-study development work. Formal business-user UAT and sign-off have **not** occurred.
+## What this project does not claim
 
-## Recommendations and limitations
-
-Prioritised recommendations include approval ageing and escalation visibility, vendor reliability monitoring, and more structured invoice exception handling. Proposed performance targets in the [Business Impact Report](12_Business_Impact/12_Business_Impact_and_Recommendations.docx) are **illustrative future targets**, not measured improvements.
-
-This MVP uses one purchase order per requisition, at most one receipt and one invoice per order, one currency (INR), and a static synthetic reporting snapshot. It does not include production authentication, a deployed web frontend, a live ERP connection, automated alerts, real financial payments or validated post-implementation ROI.
+- No real client, interviews, deployment or savings. Business sign-off is still open and marked as open in the test pack.
+- The data shows where to look, not why delays happen.
+- There is no real login. The API checks the role of the user ID it is given, so it is not safe to put online as it is. The live demo is separate and runs only in the visitor's browser.
+- Each request has at most one order, one receipt and one invoice, all in rupees. ERP integration (FR-12) and email reminders are not built.
 
 ---
 
-**Purpose:** Demonstrate practical BA and technical BA delivery from business discovery to requirements, data analysis, system design, prototype verification and traceability using a transparent fictional case study.
+Made by Abhinav Mondal, business and data analyst in Bengaluru. [LinkedIn](https://www.linkedin.com/in/mondalabhinav) | [abhinavmondal322@gmail.com](mailto:abhinavmondal322@gmail.com) | [Returns Copilot](https://github.com/abhinav322/returns-copilot)
