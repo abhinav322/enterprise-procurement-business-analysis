@@ -24,8 +24,8 @@
   <div class="wrap intro">
     <h1>Where do purchase requests get stuck?</h1>
     <div>
-      <p>Every slip below is one of 409 purchase requests. Watch eight months go by, then sit at a desk and run the process yourself.</p>
-      <a class="btn yellow" href="#seats">Take a seat</a>
+      <p>This is a working model of how a company approves purchases. Every slip below is one of 409 requests. Watch eight months go by, then run the process yourself.</p>
+      <div class="start"><button id="starttour" class="btn yellow" type="button">Show me how (1 minute)</button><a class="btn white" href="#seats">Explore on my own</a></div>
     </div>
   </div>
   <div class="wrap floor">
@@ -103,6 +103,14 @@
 <div class="dock" id="dock">
   <button id="dockbtn" type="button" aria-haspopup="dialog"><span id="dockcount"></span><span class="boxes" id="boxes" aria-hidden="true"></span><b id="docknews" role="status"></b></button>
 </div>
+<div class="ringbox" id="ringbox" hidden></div>
+<section class="coach" id="coach" aria-label="Guided tour" hidden>
+  <p class="count" id="tourcount"></p>
+  <p class="say" id="toursay" aria-live="polite"></p>
+  <p id="tourwhy"></p>
+  <div id="tourlinks" hidden><a class="btn white" href="#folders">See the documents</a><a class="btn white" href="https://www.linkedin.com/in/mondalabhinav">Contact Abhinav on LinkedIn</a></div>
+  <div class="coachacts"><button id="tourgo" class="btn yellow" type="button"></button><button id="tourend" class="link" type="button">End tour</button></div>
+</section>
 <dialog id="reqs" aria-labelledby="reqh">
   <form method="dialog"><h2 id="reqh">Requirements you have tested</h2><button class="btn white">Close</button></form>
   <p>Each one is ticked when you use it in the demo. The numbers match the functional requirements document and the traceability matrix.</p>

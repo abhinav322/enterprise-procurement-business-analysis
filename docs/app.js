@@ -404,4 +404,91 @@ $("folders").innerHTML = [
   ["11_Requirements_Traceability", "Traceability matrix", "From business need to test result"],
   ["12_Business_Impact", "Business impact", "Recommendations and how to measure them"],
 ].map(([f, t, p], i) => `<li><a href="${REPO}${f}" data-n="${i + 1}"><h3>${t}</h3><p>${p}</p></a></li>`).join("");
+
+/* ---------- guided tour: watches what the visitor does and points at the next click ---------- */
+const denials = () => engine.state.audit.filter((x) => x.type === "APPROVAL_DENIED").length;
+const resolved = () => cases.filter((c) => c.status === "Resolved").length;
+const seatTab = (i) => $("seats").children[i];
+const act = (d) => $("blotter").querySelector(`[data-d=${d}]`);
+const inTray = (test) => [...$("queue").querySelectorAll("button[data-id]")].find((b) => test(engine.state.requisitions.find((r) => r.id === +b.dataset.id)));
+const click = (el) => el && el.click();
+const TOUR = [
+  { say: "Red slips are stuck", why: "It is 9 November. 65 requests are waiting and 59 are late. Most sit on the first desk, the Department Manager’s.", go: "Next",
+    enter() { playing = false; clock = T1; settled = true; $("time").value = 1000; $("play").textContent = "Replay"; }, target: () => $("floor") },
+  { say: "Slide the price until the paper turns pink", why: "You are Asha, and you need laptops. The bigger the purchase, the more people have to sign.",
+    enter() { Object.assign(form, { category: "Hardware", vendor: 1, qty: 5, price: 9000 }); sit(0); },
+    target: () => $("f-slide"), done: () => band(total()) === "pink",
+    auto() { const s = $("f-slide"), end = PRICES.indexOf(60000), run = setInterval(() => { s.value = +s.value + 1; s.dispatchEvent(new Event("input", { bubbles: true })); if (+s.value >= end || !tour) clearInterval(run); }, calm ? 0 : 130); } },
+  { say: "Send it for approval", why: "The form is checked first. Then the request gets a number and lands on the first desk.",
+    enter() { this.before = mine; }, target: () => $("newreq")?.querySelector("[type=submit]"), done() { return mine !== this.before; } },
+  { say() { const a = engine.pending(mine); return !a ? "Fully signed" : SEATS[seat].desk === a.role ? "Approve the request" : `Go to the ${a.role}’s desk`; },
+    why: "Each person signs in turn, and nobody can be skipped. That is the approval rule at work.",
+    target() { const a = engine.pending(mine); if (!a) return null; const i = SEATS.findIndex((x) => x.desk === a.role); return seat !== i ? seatTab(i) : open !== mine ? inTray((r) => r === mine) : act("Approved"); },
+    done: () => mine.status !== "Pending" },
+  { say() { return !SEATS[seat].desk ? "Sit at an approver’s desk" : filter !== "all" ? "Now try to cheat: open All desks" : this.wrong() ? "Try to approve it anyway" : "Pick a request that belongs to another desk"; },
+    why: "A good process also stops the wrong person. See what happens.",
+    wrong: () => open && engine.pending(open) && engine.pending(open).role !== SEATS[seat].desk,
+    enter() { this.before = denials(); },
+    target() { return !SEATS[seat].desk ? seatTab(3) : filter !== "all" ? $("filters").querySelector("[data-f=all]") : this.wrong() ? act("Approved") : inTray((r) => engine.pending(r).role !== SEATS[seat].desk); },
+    done() { return denials() > this.before; } },
+  { say() { return resolved() > this.before ? "Case closed" : cases[at].status === "Resolved" ? "Open the next case" : $("note").value.trim() ? "Close the case" : "Find the red ring, then write a reason"; },
+    why: "The invoice does not match the order, so it should not be paid yet. Every change is kept with its reason.",
+    enter() { this.before = resolved(); tested("FR-09"); if (cases[at].status === "Resolved") turn(1); },
+    target: () => cases[at].status === "Resolved" ? $("next") : $("note").value.trim() ? $("resolvebtn") : $("note"),
+    look: () => $("papers"), done() { return resolved() > this.before; },
+    auto() { if (this.target() === $("note")) $("note").value = "Credit note received from vendor"; else click(this.target()); } },
+  { say: "You ran the whole process", why: "Behind it are the requirements, process maps, SQL, Power BI dashboard and tests. The bar below shows which requirements you just tried.", go: "Finish",
+    enter() { $("tourlinks").hidden = false; }, target: () => null },
+];
+let tour = 0, step = null, seen = null, holdUntil = 0, pressing = false;
+const read = (v) => typeof v === "function" ? v.call(step) : v;
+addEventListener("pointerdown", () => { pressing = true; }, true);
+for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => { pressing = false; }, true);
+function goTo(n) {
+  if (n > TOUR.length) return endTour();
+  tour = n; step = TOUR[n - 1]; seen = null; holdUntil = 0;
+  $("tourlinks").hidden = true; $("coach").hidden = false;
+  step.enter?.();
+  $("tourcount").textContent = `Step ${n} of ${TOUR.length}`;
+  $("tourwhy").textContent = read(step.why);
+  $("tourgo").textContent = step.go || "Do it for me";
+  $("tourend").hidden = n === TOUR.length;
+}
+function endTour() { tour = 0; step = null; $("coach").hidden = $("ringbox").hidden = true; }
+// Put the thing to look at in the space above the tour card.
+function bring(el) {
+  const inner = $("queue");
+  if (inner.contains(el)) inner.scrollTop += el.getBoundingClientRect().top - inner.getBoundingClientRect().top - 60;
+  const r = (step.look ? step.look() : el).getBoundingClientRect(), room = $("coach").getBoundingClientRect().top;
+  const t = el.getBoundingClientRect(), top = Math.min(r.top, t.top), low = Math.max(r.bottom, t.bottom);
+  const y = low - top < room - 24 ? (top + low) / 2 - room / 2 : t.bottom - room + 26;
+  scrollBy({ top: y, behavior: calm ? "auto" : "smooth" });
+}
+function watch() {
+  if (step) {
+    const say = read(step.say);
+    if ($("toursay").textContent !== say) $("toursay").textContent = say;
+    const el = busy ? null : step.target(), ring = $("ringbox");
+    if (el) {
+      const key = el.id || el.dataset.i || el.dataset.f || el.dataset.id || el.dataset.d || el.type;
+      if (key !== seen) { seen = key; bring(el); }
+      const r = el.getBoundingClientRect();
+      Object.assign(ring.style, { left: r.left - 3 + "px", top: r.top - 3 + "px", width: r.width + 6 + "px", height: r.height + 6 + "px" });
+    }
+    ring.hidden = !el || holdUntil > 0;
+    $("tourgo").disabled = !step.go && (!el || holdUntil > 0);
+    if (step.done?.() && !busy && !pressing) {
+      const now = performance.now();
+      if (!holdUntil) holdUntil = now + (calm ? 300 : 1500); else if (now > holdUntil) goTo(tour + 1);
+    } else holdUntil = 0;
+  }
+  requestAnimationFrame(watch);
+}
+$("tourgo").onclick = () => { if (step.go) goTo(tour + 1); else if (step.auto) step.auto(); else click(step.target()); };
+$("tourend").onclick = endTour;
+$("tourlinks").onclick = endTour;
+$("starttour").onclick = () => goTo(1);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && tour && !$("reqs").open) endTour(); });
+if (location.hash === "#tour") goTo(1);
+watch();
 }
