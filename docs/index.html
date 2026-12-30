@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meridian procurement: live demo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Watch 409 purchase requests move through approval, then sit at each desk and run the process yourself. A business analysis case study by Abhinav Mondal.">
+<meta property="og:title" content="Where do purchase requests get stuck?">
+<meta property="og:description" content="Watch 409 requests pile up, then take a desk and stamp them yourself. A business analysis case study by Abhinav Mondal.">
+<meta property="og:image" content="https://abhinav322.github.io/enterprise-procurement-business-analysis/preview.png">
+<meta property="og:url" content="https://abhinav322.github.io/enterprise-procurement-business-analysis/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23243ea8'/%3E%3Cpath d='M9 6h14v20H9z' fill='%23ffd83d'/%3E%3Cpath d='m12 16 3 3 6-7' fill='none' stroke='%23c8281e' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <nav class="wrap top">
+    <strong>Meridian procurement</strong>
+    <span><button id="sound" type="button" aria-pressed="false">Sound off</button>
+    <a href="https://github.com/abhinav322/enterprise-procurement-business-analysis">Code and documents</a></span>
+  </nav>
+  <div class="wrap intro">
+    <h1>Where do purchase requests get stuck?</h1>
+    <div>
+      <p>Every slip below is one of 409 purchase requests. Watch eight months go by, then sit at a desk and run the process yourself.</p>
+      <a class="btn yellow" href="#seats">Take a seat</a>
+    </div>
+  </div>
+  <div class="wrap floor">
+    <canvas id="floor" role="img" aria-label="Animation of 409 purchase requests moving between three approval desks, orders, matched invoices, mismatches and rejections."></canvas>
+    <div class="play">
+      <button id="play" class="btn white" type="button">Pause</button>
+      <div class="scrub">
+        <canvas id="spark" aria-hidden="true"></canvas>
+        <input id="time" type="range" min="0" max="1000" value="0" aria-label="Date in the replay">
+      </div>
+      <output id="date" for="time"></output>
+    </div>
+    <p class="answer">On 9 November, 65 requests were waiting for approval and 59 were late. 50 of the 65 sat on one desk: the Department Manager’s.</p>
+    <p class="key"><span><i class="w"></i>Up to ₹50,000: one approval</span><span><i class="y"></i>Up to ₹2,50,000: two</span><span><i class="p"></i>Above that: three</span><span><i class="r"></i>Waiting over 48 hours</span></p>
+  </div>
+</header>
+
+<main>
+<section id="desk" class="desk">
+  <div class="wrap">
+    <div class="head">
+      <h2>Take a seat</h2>
+      <p>Raise a request, then move from desk to desk and approve it. The paper changes colour as the price goes up, because bigger purchases need more signatures.</p>
+    </div>
+    <div class="seats" id="seats" role="tablist" aria-label="Choose a desk"></div>
+    <div class="work">
+      <aside class="tray" aria-label="Tray">
+        <div class="trayhead"><h3 id="traytitle"></h3><button id="clock" class="link" type="button">Skip 24 hours</button></div>
+        <p id="traynote"></p>
+        <div class="filters" id="filters"></div>
+        <ul id="queue"></ul>
+      </aside>
+      <div class="blotter" id="blotter"></div>
+    </div>
+  </div>
+</section>
+
+<section id="match" class="match">
+  <div class="wrap">
+    <div class="head">
+      <h2>Three papers should agree. Here they don’t.</h2>
+      <p>Before an invoice is paid, the order, the goods received and the invoice have to match. You are the Finance Controller: find the difference and close the case.</p>
+    </div>
+    <div class="cases">
+      <button id="prev" class="btn white" type="button">Previous</button>
+      <p id="casepos"></p>
+      <button id="next" class="btn white" type="button">Next</button>
+    </div>
+    <p class="finding" id="finding"></p>
+    <div class="papers" id="papers"></div>
+    <form class="resolve" id="resolve">
+      <button class="btn white" type="button" id="assign">Assign to Karan Nair, Finance</button>
+      <label for="note">Reason for closing</label>
+      <input id="note" maxlength="500" placeholder="Credit note received from vendor" autocomplete="off">
+      <button class="btn blue" type="submit" id="resolvebtn">Resolve</button>
+    </form>
+    <p class="msg" id="casemsg" role="status"></p>
+    <ol class="history" id="history"></ol>
+  </div>
+</section>
+
+<section class="behind">
+  <div class="wrap">
+    <div class="head">
+      <h2>The analysis behind it</h2>
+      <p>The demo is the last step. These are the working documents that came before it, in the order they were made.</p>
+    </div>
+    <ul class="folders" id="folders"></ul>
+    <p class="fine">Meridian Global Services is fictional and all data is synthetic. The demo runs entirely in your browser, has no real login, and forgets your changes when you reload. Its rules are tested against the project’s Python API. No real client, sign-off or savings are claimed.</p>
+    <p class="fine">Made by Abhinav Mondal, business and data analyst in Bengaluru. <a href="https://github.com/abhinav322">GitHub</a> <a href="https://www.linkedin.com/in/mondalabhinav">LinkedIn</a> <a href="mailto:abhinavmondal322@gmail.com">abhinavmondal322@gmail.com</a></p>
+  </div>
+</section>
+</main>
+
+<div class="dock" id="dock">
+  <button id="dockbtn" type="button" aria-haspopup="dialog"><span id="dockcount"></span><span class="boxes" id="boxes" aria-hidden="true"></span><b id="docknews" role="status"></b></button>
+</div>
+<dialog id="reqs" aria-labelledby="reqh">
+  <form method="dialog"><h2 id="reqh">Requirements you have tested</h2><button class="btn white">Close</button></form>
+  <p>Each one is ticked when you use it in the demo. The numbers match the functional requirements document and the traceability matrix.</p>
+  <ul id="reqlist"></ul>
+</dialog>
+<svg width="0" height="0" aria-hidden="true"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 5.5"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
